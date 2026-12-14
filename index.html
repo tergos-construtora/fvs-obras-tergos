@@ -2860,7 +2860,7 @@ function abrirChecklist(obra,pav,amb,fvsInst){
       <button class="btn ghost" id="m-remover">Remover este serviço do ambiente</button>`;
     openModal(html);
     const modalNovo = document.querySelector(".modal");
-    if(modalNovo) modalNovo.scrollTop = scrollAnterior;
+    setTimeout(()=>{ const m = document.querySelector(".modal"); if(m) m.scrollTop = scrollAnterior; }, 0); window.__fvsChecklistAberta = { instId: fvsInst.instId, isDirty: ()=>dirty, redraw: ()=>draw() };
     document.getElementById("m-close").onclick=fecharComConfirmacao;
     document.getElementById("modal-bg").onclick=(e)=>{ if(e.target.id==="modal-bg") fecharComConfirmacao(); };
     document.getElementById("m-salvar-fvs").onclick=()=>{
