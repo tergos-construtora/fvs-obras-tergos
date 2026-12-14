@@ -321,11 +321,11 @@ import {
     const resultado = [];
     for(const id of ids){
       const l = locais.get(id), r = remotas.get(id);
-      const lPendente = l && editadaSemSalvar(l);
+      const aberta = window.__fvsChecklistAberta; const estaAberta = !!(aberta && aberta.instId === id && document.getElementById("m-salvar-fvs")); const lPendente = l && (editadaSemSalvar(l) || (estaAberta && aberta.isDirty()));
       let escolhida;
       if(l && r){
         if(lPendente || (l.atualizadoEm || 0) > (r.atualizadoEm || 0)) escolhida = l;
-        else { substituirConteudo(l, r); escolhida = l; hashSalvo[id] = { h: hashConteudo(l), a: chave }; }
+        else { substituirConteudo(l, r); escolhida = l; hashSalvo[id] = { h: hashConteudo(l), a: chave }; if(estaAberta) setTimeout(()=>{ if(document.getElementById("m-salvar-fvs")) aberta.redraw(); }, 0); }
       } else if(l){
         escolhida = l;
       } else {
