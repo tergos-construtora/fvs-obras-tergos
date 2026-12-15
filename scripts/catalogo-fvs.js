@@ -544,7 +544,7 @@ const FVS_CATALOGO = [
       "Estanqueidade à água e permeabilidade ao ar conforme classificação de projeto",
       "Funcionamento de folhas móveis e ferragens",
       "Vidro e acabamento da esquadria conforme especificação",
-      "Requisitos de segurança (guarda-corpo/queda) atendidos quando aplicável"
+      "Requisitos de segurança (guarda-corpo/queda) atendidos quando aplicável", "Ponto elétrico para automação de persiana integrada conforme projeto"
     ]
   },
   { codigo:"FVS-40", nome:"Colocação de Guarda Corpo e Corrimão", rev:"00",
