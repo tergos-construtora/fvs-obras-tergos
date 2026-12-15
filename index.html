@@ -2780,7 +2780,7 @@ function sincronizarItensCatalogoFvs(){
           }
         });
       }
-      const textosExistentes = new Set(fvsInst.itens.map(i=>i.texto));
+      const subAtualizar = ({"FVS-39|01":["Ponto elétrico para automação de persiana integrada conforme projeto"]})[fvsInst.codigo+"|"+fvsInst.rev] || []; fvsInst.itens.forEach(item=>{ if(!subAtualizar.includes(item.texto)) return; const novos = subChecksDoItem(fvs.codigo, fvs.rev, item.texto); const atuais = (item.subitens||[]).map(s=>s.texto); if(!novos.length || (novos.length===atuais.length && novos.every((t,i)=>t===atuais[i]))) return; const antigos = new Map((item.subitens||[]).map(s=>[s.texto, s])); item.subitens = novos.map(t=>antigos.get(t) || { texto:t, status:"pend" }); if(item.status!=="na") item.status = statusPorSubitens(item.subitens); if((item.obs||"").startsWith(OBS_AUTO_MARCADOR)) atualizarObsAutomatica(item, item.subitens.filter(s=>s.status!=="ok" && s.status!=="na").map(s=>s.texto)); mudou = true; }); const textosExistentes = new Set(fvsInst.itens.map(i=>i.texto));
       fvs.itens.forEach(txt=>{
         if(!textosExistentes.has(txt)){
           fvsInst.itens.push({
