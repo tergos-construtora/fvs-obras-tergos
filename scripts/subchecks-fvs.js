@@ -1834,7 +1834,7 @@ window.FVS_SUBCHECKS = {
       "Altura de peitoril conferida com especificação para prevenção de queda",
       "Vidro de segurança utilizado em situações de risco de queda, conforme especificação",
       "Travas de segurança em janelas de pavimentos elevados, quando especificado",
-      "Limitador de abertura instalado quando exigido em projeto"
+      "Limitador de abertura instalado quando exigido em projeto" ], "Ponto elétrico para automação de persiana integrada conforme projeto": [ "Ponto elétrico posicionado no lado do motor da persiana, conforme projeto e manual do fabricante", "Eletroduto e caixa de passagem instalados, desobstruídos e sem amassados até o ponto", "Fiação com bitola e cores conforme projeto elétrico (NBR 5410) e circuito identificado no quadro", "Conexões isoladas e protegidas, sem fios expostos no encontro com a esquadria", "Comando da persiana (interruptor, botoeira ou automação) instalado e interligado conforme projeto", "Tensão no ponto conferida com multímetro e compatível com o motor", "Persiana testada após a ligação: sobe, desce e para corretamente"
     ]
   },
 
