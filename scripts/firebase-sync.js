@@ -872,7 +872,7 @@ import {
     overlay.id = "fvs-login-overlay";
     overlay.innerHTML = `
       <div class="caixa">
-        <h1>FVS Obras — TERGOS</h1>
+        <h1>PLATAFORMA DE OBRAS TERGOS</h1>
         <p class="sub">Entre com a conta da equipe para sincronizar com todos os aparelhos.</p>
         <form id="fvs-login-form">
           <label>E-mail</label>
