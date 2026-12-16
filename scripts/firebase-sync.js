@@ -852,10 +852,11 @@ import {
     const style = document.createElement("style");
     style.id = "fvs-sync-estilos";
     style.textContent = `
-      #fvs-login-overlay{position:fixed;inset:0;background:#38384a;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;}
+      #fvs-login-overlay{position:fixed;inset:0;background:#38384a url("https://tergosconstrutora.com.br/wp-content/uploads/2025/12/bg12.jpg") center/cover no-repeat;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;}
       #fvs-login-overlay .caixa{background:#fff;border-radius:16px;padding:28px 24px;max-width:340px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.3);}
-      #fvs-login-overlay h1{font-size:18px;margin:0 0 4px;color:#38384a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
-      #fvs-login-overlay p.sub{font-size:13px;color:#878791;margin:0 0 18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+      #fvs-login-overlay img.logo{display:block;width:210px;max-width:75%;margin:-6px auto 4px;}
+      #fvs-login-overlay h1{text-align:center;font-size:18px;margin:0 0 4px;color:#38384a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+      #fvs-login-overlay p.sub{text-align:center;font-size:13px;color:#878791;margin:0 0 18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
       #fvs-login-overlay label{font-size:13px;color:#878791;font-weight:600;display:block;margin-top:12px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
       #fvs-login-overlay input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e6e2d6;border-radius:8px;font-size:15px;margin-top:4px;font-family:inherit;}
       #fvs-login-overlay button{width:100%;margin-top:18px;padding:12px;border:none;border-radius:8px;background:#e5736e;color:#fff;font-size:15px;font-weight:600;cursor:pointer;}
@@ -872,6 +873,7 @@ import {
     overlay.id = "fvs-login-overlay";
     overlay.innerHTML = `
       <div class="caixa">
+        <img class="logo" src="assets/logo-tergos-horizontal.webp" alt="Tergos">
         <h1>PLATAFORMA DE OBRAS TERGOS</h1>
         <p class="sub">Entre com a conta da equipe para sincronizar com todos os aparelhos.</p>
         <form id="fvs-login-form">
