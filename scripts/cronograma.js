@@ -355,10 +355,10 @@ function cronoComparar(antiga, nova){
   const mudancas = [];
   if(!antiga) return mudancas;
   const mapa = {};
-  antiga.itens.forEach(it=>it.pav.forEach(p=>{ mapa[cronoNormalizar(it.nome)+"|"+p.l] = p; }));
+  const chaves = (rev)=>{ const out = {}, cont = {}; rev.itens.forEach(it=>it.pav.slice().sort((a,b)=>a.i<b.i?-1:a.i>b.i?1:0).forEach(p=>{ const b = cronoNormalizar(it.nome)+"|"+p.l; cont[b] = (cont[b]||0)+1; out[b+"|"+cont[b]] = p; })); return out; }; Object.assign(mapa, chaves(antiga)); const novas = chaves(nova);
   const vistos = new Set();
   nova.itens.forEach(it=>it.pav.forEach(p=>{
-    const k = cronoNormalizar(it.nome)+"|"+p.l; vistos.add(k);
+    const k = Object.keys(novas).find(x=>novas[x]===p); vistos.add(k);
     const v = mapa[k];
     if(!v) mudancas.push({ tipo:"novo", nome:it.nome, l:p.l, i:p.i });
     else if(v.i!==p.i){ const dias = Math.round((cronoData(p.i)-cronoData(v.i))/86400000); mudancas.push({ tipo:"data", nome:it.nome, l:p.l, de:v.i, para:p.i, dias }); }
@@ -467,7 +467,7 @@ function cardCronograma(obra){
   card.innerHTML = `<h3>Próximas etapas <span style="font-weight:400;color:var(--muted);font-size:12px;">· ${escapeHtml(rev.nome)}</span></h3>
     <div>${cronoHtmlListaProximas(obra, CRONO_DIAS_AVISO[0])}</div>
     <button class="btn primary" style="margin-top:8px;">${icon('chevron')} Abrir cronograma</button>`;
-  card.querySelector("button").onclick = ()=>go({ view:"cronograma", obraId: obra.id });
+  card.querySelector("button").onclick = ()=>go({ view:"cronograma", obraId: obra.id }); if(window.botaoNotificacoes) card.appendChild(window.botaoNotificacoes());
   return card;
 }
 
