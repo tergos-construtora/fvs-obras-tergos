@@ -1578,7 +1578,7 @@ function render(){
   else if(route.view==="unidade") renderUnidade(app);
   else if(route.view==="ambiente") renderAmbiente(app);
   else if(route.view==="fornecedores") renderFornecedores(app);
-  else if(route.view==="fornecedor") renderFornecedorDetalhe(app); else if(route.view==="cronograma" && typeof renderCronograma==="function") renderCronograma(app);
+  else if(route.view==="fornecedor") renderFornecedorDetalhe(app); else if(route.view==="cronograma" && typeof renderCronograma==="function") renderCronograma(app); else if(route.view==="concretagem" && typeof renderConcretagem==="function") renderConcretagem(app);
   hidratarImagens(app);
 }
 
@@ -1850,7 +1850,7 @@ function renderObra(app){
   if(totalItens.length) chartsRow.appendChild(graficoRosca(okC, nc, pendC));
   chartsRow.appendChild(graficoAprovacoes(obra));
   chartsRow.appendChild(painelReinspecoes(obra));
-  main.appendChild(chartsRow); if(typeof cardCronograma==="function") main.appendChild(cardCronograma(obra));
+  main.appendChild(chartsRow); if(typeof cardCronograma==="function") main.appendChild(cardCronograma(obra)); if(typeof cardConcretagens==="function") main.appendChild(cardConcretagens(obra));
 
   if(obra.pavimentos.length) main.appendChild(cardModelo3D(obra));
 
@@ -4268,7 +4268,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="scripts/cronograma.js"></script><script src="scripts/firebase-config.js"></script>
+<script src="scripts/cronograma.js"></script><script src="scripts/concretagens.js"></script><script src="scripts/firebase-config.js"></script>
 <script type="module" src="scripts/firebase-sync.js"></script><script type="module" src="scripts/notificacoes.js"></script>
 </body>
 </html>
