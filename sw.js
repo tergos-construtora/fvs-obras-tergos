@@ -1,4 +1,4 @@
-const CACHE_NAME = "fvs-obras-tergos-v42";
+const CACHE_NAME = "fvs-obras-tergos-v43";
 
 // Notificações (enviadas pela rotina diária na nuvem via Firebase Cloud Messaging).
 self.addEventListener("push", (event) => {
