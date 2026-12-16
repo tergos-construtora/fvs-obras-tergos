@@ -1,4 +1,27 @@
-const CACHE_NAME = "fvs-obras-tergos-v38";
+const CACHE_NAME = "fvs-obras-tergos-v39";
+
+// Notificações (enviadas pela rotina diária na nuvem via Firebase Cloud Messaging).
+self.addEventListener("push", (event) => {
+  let p = {};
+  try { p = event.data ? event.data.json() : {}; } catch (e) { p = { data: { corpo: event.data ? event.data.text() : "" } }; }
+  const d = p.data || {}, n = p.notification || {};
+  const titulo = d.titulo || n.title || "FVS Obras - TERGOS";
+  event.waitUntil(self.registration.showNotification(titulo, {
+    body: d.corpo || n.body || "",
+    icon: "./assets/icons/icon-192.png",
+    badge: "./assets/icons/icon-192.png",
+    tag: d.tag || undefined,
+    data: { url: d.url || "./" }
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const alvo = new URL((event.notification.data && event.notification.data.url) || "./", self.location.href).href;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
+    for (const j of janelas) { if (j.url.startsWith(self.location.origin)) { j.focus(); return; } }
+    return self.clients.openWindow(alvo);
+  }));
+});
 const ARQUIVOS_APP = [
   "./",
   "./index.html",
@@ -7,7 +30,7 @@ const ARQUIVOS_APP = [
   "./scripts/subchecks-fvs.js",
   "./scripts/nomes-comodo.js",
   "./scripts/firebase-config.js",
-  "./scripts/firebase-sync.js", "./scripts/cronograma.js",
+  "./scripts/firebase-sync.js", "./scripts/cronograma.js", "./scripts/notificacoes.js",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/icons/icon-192-maskable.png",
