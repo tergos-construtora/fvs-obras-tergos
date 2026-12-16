@@ -1,7 +1,7 @@
 {
-  "name": "FVS Obras - TERGOS",
-  "short_name": "FVS Obras",
-  "description": "Controle de qualidade de obra por checklist ABNT (FVS) - TERGOS Construtora",
+  "name": "Plataforma de Obras Tergos",
+  "short_name": "Obras Tergos",
+  "description": "Plataforma de Obras Tergos: FVS, cronograma e concretagens - Tergos Construtora",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
