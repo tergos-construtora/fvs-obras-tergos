@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>FVS OBRAS - TERGOS — Controle de Qualidade</title>
+<title>Plataforma de Obras Tergos</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#38384a">
 <link rel="icon" href="assets/icons/icon-192.png">
@@ -44,6 +44,9 @@
   header.top.logo-header{background:var(--card);border-bottom:1px solid var(--border);}
   header.top.logo-header button.back{color:var(--text);}
   header.top.logo-header .logo-img{height:46px;flex-shrink:0;object-fit:contain;}
+  .hero-tergos{border-radius:14px;padding:22px 18px;margin-bottom:14px;color:#fff;background:linear-gradient(90deg,rgba(56,56,74,.88),rgba(56,56,74,.35)),#38384a url("https://tergosconstrutora.com.br/wp-content/uploads/2025/12/bg12.jpg") center/cover no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.12);}
+  .hero-tergos .hero-tit{font-weight:800;font-size:17px;letter-spacing:.4px;}
+  .hero-tergos .hero-sub{font-size:13px;opacity:.92;margin-top:4px;}
   .obra-logo-wrap{flex:1;display:flex;justify-content:center;align-items:center;min-width:0;cursor:pointer;}
   .obra-logo-wrap .obra-logo-img{height:44px;max-width:75%;object-fit:contain;border-radius:6px;}
   .obra-logo-wrap .obra-logo-placeholder{display:flex;align-items:center;gap:8px;max-width:100%;color:var(--text);font-weight:600;font-size:16px;}
@@ -1724,6 +1727,11 @@ function renderObras(app){
       main.appendChild(item);
     });
   }
+  // faixa com a identidade da Tergos no topo da tela inicial (mesma imagem do site e do login)
+  const hero = document.createElement("div");
+  hero.className = "hero-tergos";
+  hero.innerHTML = `<div class="hero-tit">PLATAFORMA DE OBRAS TERGOS</div><div class="hero-sub">Construindo lares, criando vínculos.</div>`;
+  main.insertBefore(hero, main.firstChild);
   app.appendChild(main);
 
   const fab = document.createElement("button");
