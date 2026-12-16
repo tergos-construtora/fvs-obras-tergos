@@ -47,6 +47,30 @@ import {
 
   // ---------- estado ----------
   let usuarioAtual = null;
+  // Contas "somente consulta" (mestres/encarregados): veem tudo, mas não gravam nada.
+  // A mesma lista está nas regras do Firestore/Storage (nuvem/leitura.sh), que recusam a gravação.
+  const SOMENTE_LEITURA = ["alair@tergosconstrutora.com.br", "erisvaldo@tergosconstrutora.com.br"];
+  function somenteLeitura(){ return !!usuarioAtual && SOMENTE_LEITURA.includes(String(usuarioAtual.email || "").toLowerCase()); }
+  window.fvsSomenteLeitura = somenteLeitura;
+  let fotoConsulta = null; // último estado vindo da nuvem, para desfazer qualquer alteração local
+  function guardarFotoConsulta(){ if(somenteLeitura()){ try{ fotoConsulta = JSON.stringify(window.db); }catch(e){} } }
+  function avisoConsulta(){
+    let t = document.getElementById("fvs-aviso-consulta");
+    if(!t){ t = document.createElement("div"); t.id = "fvs-aviso-consulta"; document.body.appendChild(t); }
+    t.textContent = "Seu acesso é somente para consulta. Nada foi alterado.";
+    t.style.display = "block";
+    clearTimeout(t._timer); t._timer = setTimeout(()=>{ t.style.display = "none"; }, 3500);
+  }
+  function restaurarEstadoConsulta(){
+    if(fotoConsulta){
+      try{ const limpo = JSON.parse(fotoConsulta); Object.keys(window.db).forEach(k=>{ delete window.db[k]; }); Object.assign(window.db, limpo); }catch(e){}
+    }
+    avisoConsulta();
+    setTimeout(()=>{
+      if(typeof window.closeModal === "function") window.closeModal();
+      if(typeof window.render === "function") window.render();
+    }, 0);
+  }
   let desinscreverObras = null;
   let desinscreverPavimentos = null;
   let desinscreverAmbientes = null;
@@ -124,7 +148,7 @@ import {
   window.enviarFotoNuvem = async function(obraId, shortId, arquivo){
     const comprimida = await comprimirImagem(arquivo);
     await guardarComprimidaNoAparelho(obraId + ":" + shortId, arquivo, comprimida);
-    if(!usuarioAtual) return;
+    if(!usuarioAtual || somenteLeitura()) return;
     const caminho = caminhoFoto(obraId, shortId);
     await uploadBytes(storageRef(storage, caminho), comprimida);
     marcarFotoNaNuvem(caminho);
@@ -152,6 +176,7 @@ import {
   }
   window.enviarIfcNuvem = async function(obraId, bytes){
     if(!usuarioAtual) throw new Error("sem login");
+    if(somenteLeitura()) throw new Error("acesso somente para consulta");
     if(typeof CompressionStream !== "undefined"){
       const gz = await transformarBytes(bytes, new CompressionStream("gzip"));
       await uploadBytes(storageRef(storage, caminhoIfc(obraId, true)), gz, { contentType: "application/gzip" });
@@ -408,6 +433,7 @@ import {
   // neste aparelho — reenviar algo que já está lá não tem custo real.
   async function garantirFotosNaNuvem(obra){
     let mudouReferencia = false;
+    if(somenteLeitura()) return false;
     await processarComLimite(listarSlotsDeImagem(obra), 2, async (alvo)=>{
       const ref = alvo.get();
       if(!window.ehRefImagem(ref)) return;
@@ -442,7 +468,7 @@ import {
   // de todo o resto, senão uma obra inteira fica presa esperando algo que nunca chega
   // a ser reenviado sozinho.
   async function enviarObra(obra){
-    if(!usuarioAtual) return;
+    if(!usuarioAtual || somenteLeitura()) return;
     estadoSync = "sincronizando";
     const falhas = [];
     const email = usuarioAtual.email;
@@ -548,7 +574,7 @@ import {
   let envioPendente = false, enviando = false;
   function prontoParaEnviar(){ return primeiroSnapObras && primeiroSnapPavimentos && primeiroSnapAmbientes; }
   function agendarSincronizacao(){
-    if(!usuarioAtual) return;
+    if(!usuarioAtual || somenteLeitura()) return;
     clearTimeout(timerSync);
     timerSync = setTimeout(async ()=>{
       if(!prontoParaEnviar() || enviando){ envioPendente = true; return; }
@@ -579,6 +605,7 @@ import {
   }
 
   function salvarLocal(){
+    guardarFotoConsulta();
     try{
       if(typeof window.persistirDadosLocais === "function") window.persistirDadosLocais(window.db);
       else localStorage.setItem("qualitab_obra_v1", JSON.stringify(window.db));
@@ -861,6 +888,10 @@ import {
       #fvs-login-overlay input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e6e2d6;border-radius:8px;font-size:15px;margin-top:4px;font-family:inherit;}
       #fvs-login-overlay button{width:100%;margin-top:18px;padding:12px;border:none;border-radius:8px;background:#e5736e;color:#fff;font-size:15px;font-weight:600;cursor:pointer;}
       #fvs-login-overlay button:disabled{opacity:.6;}
+      #fvs-aviso-consulta{display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10000;background:#38384a;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:90%;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+      body.somente-leitura .fab, body.somente-leitura button[title="Excluir"], body.somente-leitura #conc-nova, body.somente-leitura #cd-excluir, body.somente-leitura #cd-cam-add, body.somente-leitura #cd-realizada, body.somente-leitura #cd-cancelar, body.somente-leitura #cd-editar{display:none !important;}
+      body.somente-leitura header.top::after{content:"CONSULTA";position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-size:9px;font-weight:700;letter-spacing:.6px;color:#e5736e;}
+      body.somente-leitura header.top{position:relative;}
       #fvs-login-overlay .erro{color:#c85850;font-size:13px;margin-top:10px;min-height:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
     `;
     document.head.appendChild(style);
@@ -914,6 +945,9 @@ import {
   // ---------- liga tudo ----------
   onAuthStateChanged(auth, (usuario)=>{
     usuarioAtual = usuario;
+    injetarEstilos();
+    document.body.classList.toggle("somente-leitura", somenteLeitura());
+    guardarFotoConsulta();
     window.fvsUsuarioEmail = usuario && usuario.email ? usuario.email.toLowerCase() : "";
     if(usuario){
       esconderLogin();
@@ -929,6 +963,7 @@ import {
   // agendar o envio para a nuvem, sem precisar mexer em cada lugar separadamente.
   const saveDBOriginal = window.saveDB;
   function salvarComCarimbo(dbObj){
+    if(somenteLeitura()){ restaurarEstadoConsulta(); return false; }
     try{ carimbarAlteracoes(); }catch(e){ console.warn("Falha ao registrar alterações:", e); }
     const ok = saveDBOriginal(dbObj);
     if(ok) agendarSincronizacao();
