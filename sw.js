@@ -1,4 +1,4 @@
-const CACHE_NAME = "fvs-obras-tergos-v39";
+const CACHE_NAME = "fvs-obras-tergos-v40";
 
 // Notificações (enviadas pela rotina diária na nuvem via Firebase Cloud Messaging).
 self.addEventListener("push", (event) => {
@@ -30,7 +30,7 @@ const ARQUIVOS_APP = [
   "./scripts/subchecks-fvs.js",
   "./scripts/nomes-comodo.js",
   "./scripts/firebase-config.js",
-  "./scripts/firebase-sync.js", "./scripts/cronograma.js", "./scripts/notificacoes.js",
+  "./scripts/firebase-sync.js", "./scripts/cronograma.js", "./scripts/concretagens.js", "./scripts/notificacoes.js",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/icons/icon-192-maskable.png",
