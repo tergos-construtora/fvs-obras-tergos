@@ -27,7 +27,7 @@ if [ -s regras_novas.json ]; then
 fi
 echo "== 4/6 Publicando a funcao (leva alguns minutos)"
 RAW=https://raw.githubusercontent.com/tergos-construtora/fvs-obras-tergos/master/nuvem/avisos; mkdir -p ~/fvs-avisos && cd ~/fvs-avisos && curl -sfL "$RAW/index.js?$(date +%s)" -o index.js && curl -sfL "$RAW/package.json?$(date +%s)" -o package.json && echo "arquivos baixados: $(wc -c < index.js) bytes"
-gcloud functions deploy avisosDiarios --gen2 --runtime=nodejs20 --region=$R --source=. --entry-point=avisosDiarios --trigger-http --no-allow-unauthenticated --memory=256Mi --timeout=120s --service-account="$SA" --build-service-account="projects/$P/serviceAccounts/$SA" -q >deploy.log 2>&1 && echo "PASSO4 OK" || { echo "PASSO4 FALHOU"; tail -15 deploy.log; }
+gcloud functions deploy avisosDiarios --gen2 --runtime=nodejs22 --region=$R --source=. --entry-point=avisosDiarios --trigger-http --no-allow-unauthenticated --memory=256Mi --timeout=120s --service-account="$SA" --build-service-account="projects/$P/serviceAccounts/$SA" -q >deploy.log 2>&1 && echo "PASSO4 OK" || { echo "PASSO4 FALHOU"; tail -15 deploy.log; }
 URL=$(gcloud functions describe avisosDiarios --gen2 --region=$R --format='value(serviceConfig.uri)')
 gcloud functions add-invoker-policy-binding avisosDiarios --region=$R --member="serviceAccount:$SA" -q >/dev/null 2>&1
 echo "== 5/6 Agendamento 7h"
