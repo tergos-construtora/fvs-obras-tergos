@@ -723,7 +723,7 @@ import {
           // ausente lá (ex.: um aparelho que nunca teve a foto e salvou outra coisa)
           // não pode apagar o valor que já existia aqui — isso já causou a foto de
           // capa e a logo da obra sumirem sem ninguém ter mexido nelas.
-          ["nome","endereco","foto","fotoCapa","fotoCapaPos","fornecedores","ifcStoreyMap","ifcVersao","cronograma"].forEach(campo=>{
+          ["nome","endereco","foto","fotoCapa","fotoCapaPos","fornecedores","ifcStoreyMap","ifcVersao","cronograma","concretagens"].forEach(campo=>{
             if(remota[campo] !== undefined) local[campo] = remota[campo];
           });
           local.atualizadoEm = remota.atualizadoEm;
