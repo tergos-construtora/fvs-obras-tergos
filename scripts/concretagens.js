@@ -16,7 +16,7 @@ const CONC_CHECKS = {
     ["ag_concreteira", "Concreteira agendada: volume, traço e data"],
     ["ag_bomba", "Bomba agendada", c=>c.metodo!=="convencional"],
     ["ag_sarraf", "Sarrafeamento, polimento ou cura química agendados (quando for o caso)"],
-    ["ag_lab", c=>"Laboratório: moldes para corpos de prova agendados (" + concMoldes(c) + " moldes = 3 por caminhão)"],
+    ["ag_lab", c=>"Laboratório: moldes para corpos de prova agendados (" + concMoldes(c) + " moldes = " + concPorCaminhao(c) + " por caminhão" + (concPorCaminhao(c)===4 ? ", peça com pilares" : "") + ")"],
     ["ag_slump", "Kit slump solicitado (quando necessário)"],
     ["ag_vibr", "Locadora: DOIS vibradores solicitados (1 principal + 1 reserva)"]
   ],
@@ -45,7 +45,8 @@ const CONC_CHECKS = {
 };
 
 function concGarantir(obra){ if(!Array.isArray(obra.concretagens)) obra.concretagens = []; return obra.concretagens; }
-function concMoldes(c){ return 3 * (Number(c.caminhoes) || 0); }
+function concPorCaminhao(c){ return /pilar/i.test(c.peca || "") ? 4 : 3; }
+function concMoldes(c){ return concPorCaminhao(c) * (Number(c.caminhoes) || 0); }
 function concTexto(item, c){ return typeof item[1] === "function" ? item[1](c) : item[1]; }
 function concItensValidos(grupo, c){ return CONC_CHECKS[grupo].filter(it=>!it[2] || it[2](c)); }
 function concPav(obra, c){ return c.pavId ? obra.pavimentos.find(p=>p.id===c.pavId) || null : null; }
@@ -285,6 +286,7 @@ function concDesenharDetalhe(obra, c, main){
     <div style="font-size:13px;margin-top:8px;">${dados.map(x=>`<div><span style="color:var(--muted);">${x[0]}:</span> ${escapeHtml(String(x[1]))}</div>`).join("")}</div>
     ${(c.historico||[]).length ? `<details style="margin-top:6px;font-size:12px;"><summary style="cursor:pointer;">Remarcada ${c.historico.length}x</summary>${c.historico.map(h=>`<div>• ${escapeHtml(h.de)} → ${escapeHtml(h.para)} <span style="color:var(--muted);">(${new Date(h.em).toLocaleDateString("pt-BR")})</span></div>`).join("")}</details>` : ""}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <button class="btn" id="cd-proc" style="flex:1 1 100%;border:1px solid var(--border);background:none;color:var(--text);">${icon('document')} Ver procedimento de concretagem</button>
       <button class="btn" id="cd-editar" style="flex:1;border:1px solid var(--primary);background:none;color:var(--primary);">${icon('pencil')} Editar / remarcar</button>
       ${c.status==="programada" ? `<button class="btn" id="cd-cancelar" style="flex:1;border:1px solid var(--nc);background:none;color:var(--nc);">Cancelar</button>` : `<button class="btn" id="cd-reabrir" style="flex:1;border:1px solid var(--line, #ccc);background:none;">Voltar para programada</button>`}
     </div></div>`;
@@ -309,7 +311,7 @@ function concDesenharDetalhe(obra, c, main){
   html += c.status==="programada" ? prep : `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Preparação (agendamentos, verificações, FVS e dia)</summary>${prep}</details>`;
   const cams = c.cams || [];
   html += `<div class="chart-card" style="margin-top:12px;"><h3>Caminhões recebidos <span style="font-weight:400;color:var(--muted);font-size:12px;">${cams.length}${c.caminhoes?" de "+escapeHtml(String(c.caminhoes)):""}</span></h3>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 6px;">Slump test em cada caminhão. Abaixo do pedido: ajustar a água e testar de novo. Mais fluido que o pedido: recusar e avisar a concreteira. 3 corpos de prova por caminhão, com a amostra tirada na metade da descarga.</p>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 6px;">Slump test em cada caminhão. Abaixo do pedido: o motorista ajusta até chegar ao slump pedido e o teste é repetido (a obra não informa quantidade de água). Mais fluido que o pedido: recusar e avisar a concreteira. ${concPorCaminhao(c)} corpos de prova por caminhão (3 em lajes e vigas, 4 em pilares), com a amostra tirada na metade da descarga.</p>
     ${cams.map((k,i)=>`<div style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px;margin:6px 0;font-size:13px;">
       <div style="display:flex;justify-content:space-between;"><b>Caminhão ${i+1}</b><span>${k.aceito==="nao" ? `<span style="color:var(--nc);font-weight:700;">Recusado</span>` : `<span style="color:var(--ok);font-weight:700;">Aceito</span>`} <button class="cd-cam-del" data-i="${i}" style="border:none;background:none;cursor:pointer;">${icon('trash')}</button></span></div>
       <div>NF ${escapeHtml(k.nf||"—")} · slump ${escapeHtml(k.slump||"—")} cm · CPs série ${escapeHtml(k.serie||"—")}</div>${k.local?`<div style="color:var(--muted);">Lançado em: ${escapeHtml(k.local)}</div>`:""}</div>`).join("")}
@@ -337,6 +339,7 @@ function concDesenharDetalhe(obra, c, main){
   main.querySelectorAll(".cd-laudo").forEach(el=>el.onchange = ()=>{ c.laudos = c.laudos || {}; c.laudos[el.dataset.n] = el.value.trim(); c.atualizadoEm = Date.now(); concSalvar(obra, el.dataset.n==="28"); redesenhar(); });
   main.querySelectorAll(".cd-cam-del").forEach(el=>el.onclick = (e)=>{ e.stopPropagation(); if(!confirm("Excluir o registro deste caminhão?")) return; c.cams.splice(+el.dataset.i, 1); concSalvar(obra, false); redesenhar(); });
   main.querySelector("#cd-editar").onclick = ()=>concFormulario(obra, c);
+  const bp = main.querySelector("#cd-proc"); if(bp) bp.onclick = ()=>go({ view:"procedimento", procId:"concretagem", voltar:{ view:"concretagem", obraId: obra.id, concId: c.id } });
   const bc = main.querySelector("#cd-cancelar"); if(bc) bc.onclick = ()=>{ if(!confirm("Cancelar esta concretagem? Todos serão avisados.\n\nLembre de cancelar também na concreteira, dentro do prazo dela.")) return; c.status = "cancelada"; c.atualizadoEm = Date.now(); concSalvar(obra, true); redesenhar(); };
   const br = main.querySelector("#cd-reabrir"); if(br) br.onclick = ()=>{ c.status = "programada"; c.atualizadoEm = Date.now(); concSalvar(obra, true); redesenhar(); };
   const bz = main.querySelector("#cd-realizada"); if(bz) bz.onclick = ()=>{ if(!confirm("Marcar como concretada em " + cronoFmt(c.data, true) + "? A partir daí o app lembra do recolhimento dos CPs e dos laudos de 5, 12 e 28 dias.")) return; c.status = "realizada"; c.atualizadoEm = Date.now(); concSalvar(obra, false); redesenhar(); };
@@ -350,7 +353,7 @@ function concCaminhao(obra, c, depois){
     <label>Nota fiscal</label><input id="ck-nf" inputmode="numeric">
     <label>Slump medido (cm)</label><input id="ck-slump" inputmode="decimal">
     <label>Resultado</label><select id="ck-aceito"><option value="sim">Aceito</option><option value="nao">Recusado (mais fluido que o pedido)</option></select>
-    <label>Série dos corpos de prova (3 moldes)</label><input id="ck-serie" value="${String(n).padStart(2,"0")}">
+    <label>Série dos corpos de prova (${concPorCaminhao(c)} moldes)</label><input id="ck-serie" value="${String(n).padStart(2,"0")}">
     <label>Onde foi lançado (mapeamento)</label><input id="ck-local" placeholder="Ex.: vigas V1 a V6 e laje L1">
     <button class="btn primary" id="ck-salvar">Registrar</button>`);
   document.getElementById("m-close").onclick = closeModal;
