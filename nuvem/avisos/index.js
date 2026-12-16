@@ -4,6 +4,11 @@
 // registrados em "notificacoes": etapas que começam em 7 e em 3 dias, com as FVS
 // necessárias, e aviso quando uma nova revisão do cronograma foi importada.
 // ?teste=1 manda só uma notificação de teste.
+// Concretagens (obra.concretagens): avisos de D-2 (shafts e passagens embutidas), D-1
+// (liberação: agendamentos, verificações e FVS-10/FVS-11 do pavimento), dia D, D+2
+// (recolhimento dos CPs) e D+5/12/28 (laudos). A função "avisoImediato" (chamada pelo app
+// logo depois de salvar) avisa na hora concretagem nova, remarcada, cancelada e laudo de
+// 28 dias abaixo do fck; a rotina das 7h faz a mesma conferência caso a chamada falhe.
 const functions = require("@google-cloud/functions-framework");
 const admin = require("firebase-admin");
 admin.initializeApp();
@@ -120,6 +125,113 @@ async function avisoDeRevisao(obra){
   return { titulo: obra.nome + ": cronograma reprogramado (" + rev.nome + ")", corpo, tag: obra.id + "-rev-" + rev.id };
 }
 
+// ---------- concretagens ----------
+// mesmas chaves do app (scripts/concretagens.js)
+const CONC_AG = ["ag_eng","ag_concreteira","ag_bomba","ag_sarraf","ag_lab","ag_slump","ag_vibr"];
+const CONC_VER = ["v_arm","v_esp","v_esperas","v_formas","v_shafts","v_elet","v_hidr","v_caixas","v_bandeja","v_spda","v_vibr","v_slump","v_itens","v_projeto"];
+const CONC_EMB = ["v_shafts","v_elet","v_hidr","v_caixas","v_bandeja"];
+const CONC_FVS = ["FVS-10","FVS-11"];
+const CONC_IDADES = [5,12,28];
+
+function num(v){ const n = parseFloat(String(v==null?"":v).replace(",", ".")); return isFinite(n) ? n : null; }
+function concLocal(obra, c){ const p = (obra.pavimentos||[]).find(x=>x.id===c.pavId); return (c.peca || "Concretagem") + (p ? " – " + p.nome : ""); }
+function concQuando(c){ return diaSemana(c.data) + ", " + fmt(c.data) + (c.hora ? " às " + c.hora : ""); }
+function concResumo(obra, c){ return concLocal(obra, c) + (c.volume ? " · " + c.volume + " m³" : ""); }
+function abaixoFck(c){ const r = num((c.laudos||{})[28]), f = num(c.fck); return r!==null && f!==null && r < f; }
+function itemCompleto(i){ return ["ok","nc","parcial","na"].includes(i.status); }
+
+async function statusFvsPavimento(obraId, pavId){
+  const out = {}; CONC_FVS.forEach(c=>out[c] = { total: 0, aprovadas: 0 });
+  if(!pavId) return null;
+  const pav = (await db.collection("obras").doc(obraId).collection("pavimentos").doc(pavId).get()).data();
+  if(!pav) return null;
+  const ids = [].concat((pav.ambientes||[]).map(a=>a.id), (pav.unidades||[]).flatMap(u=>(u.ambientes||[]).map(a=>a.id)), (pav.estrutura||[]).flatMap(c=>(c.elementos||[]).map(a=>a.id))).filter(Boolean);
+  if(!ids.length) return out;
+  const docs = await db.getAll(...ids.map(id=>db.collection("obras").doc(obraId).collection("ambientes").doc(id)));
+  docs.forEach(d=>{ const a = d.data(); if(!a) return; (a.fvsList||[]).forEach(f=>{
+    if(!out[f.codigo]) return;
+    out[f.codigo].total++;
+    const itens = f.itens || [];
+    if(itens.length && itens.every(itemCompleto) && f.aprovacao && f.aprovacao.status==="aprovado") out[f.codigo].aprovadas++;
+  }); });
+  return out;
+}
+
+async function pendencias(obra, c){
+  const ch = c.checks || {}, out = [];
+  const ag = CONC_AG.filter(k=>!(k==="ag_bomba" && c.metodo==="convencional") && !ch[k]).length;
+  if(ag) out.push(ag + (ag>1 ? " agendamentos pendentes" : " agendamento pendente"));
+  const emb = CONC_EMB.filter(k=>!ch[k]).length;
+  if(emb) out.push("shafts e passagens embutidas: " + emb + (emb>1 ? " itens abertos" : " item aberto"));
+  const ver = CONC_VER.filter(k=>!CONC_EMB.includes(k) && !ch[k]).length;
+  if(ver) out.push(ver + (ver>1 ? " verificações abertas" : " verificação aberta"));
+  const st = await statusFvsPavimento(obra.id, c.pavId).catch(e=>{ console.warn("fvs", e.message); return null; });
+  if(st) CONC_FVS.forEach(cod=>{
+    const s = st[cod], nome = cod + " " + NOMES_FVS[cod];
+    if(!s.total) out.push(nome + " não aplicada no pavimento");
+    else if(s.aprovadas < s.total) out.push(nome + ": " + s.aprovadas + " de " + s.total + " aprovadas");
+  });
+  return out;
+}
+
+async function avisosConcretagem(obra, hoje){
+  const msgs = [];
+  for(const c of (obra.concretagens||[])){
+    if(!c || !c.data || c.status==="cancelada") continue;
+    const d = Math.round((diaUTC(c.data) - hoje)/86400000);
+    const tag = obra.id + "-conc-" + c.id + "-";
+    if(c.status==="programada"){
+      if(d===2){
+        const p = await pendencias(obra, c);
+        msgs.push({ titulo: obra.nome + ": concretagem em 2 dias (" + concQuando(c) + ")",
+          corpo: concResumo(obra, c) + "\nConferir shafts e passagens embutidas: elétrica/telecom, hidráulica, incêndio, caixas e linha de vida." + (p.length ? "\nPendências: " + p.join("; ") : ""), tag: tag + "d2" });
+      } else if(d===1){
+        const p = await pendencias(obra, c);
+        msgs.push({ titulo: obra.nome + ": concretagem amanhã" + (c.hora ? " às " + c.hora : ""),
+          corpo: concResumo(obra, c) + "\n" + (p.length ? "⚠️ Ainda não liberada:\n• " + p.join("\n• ") : "✅ Liberada: agendamentos, verificações e FVS de armadura e forma em dia."), tag: tag + "d1" });
+      } else if(d===0){
+        msgs.push({ titulo: obra.nome + ": concretagem hoje" + (c.hora ? " às " + c.hora : ""),
+          corpo: concResumo(obra, c) + "\nSlump test em cada caminhão e 3 corpos de prova por caminhão (amostra na metade da descarga). Registre os caminhões no app.", tag: tag + "d0" });
+      } else if(d===-1){
+        msgs.push({ titulo: obra.nome + ": a concretagem de ontem foi feita?", corpo: concResumo(obra, c) + "\nMarque como concretada no app (para os lembretes dos corpos de prova) ou remarque a data.", tag: tag + "dm1" });
+      }
+    } else if(c.status==="realizada"){
+      const dd = -d;
+      if(dd===2 && !(c.checks||{}).lab_recolheu)
+        msgs.push({ titulo: obra.nome + ": recolhimento dos corpos de prova", corpo: concLocal(obra, c) + " (concretada " + fmt(c.data) + ")\nSolicite ao laboratório o recolhimento dos CPs.", tag: tag + "rec" });
+      CONC_IDADES.forEach(n=>{
+        if(dd===n && !String((c.laudos||{})[n]||"").trim())
+          msgs.push({ titulo: obra.nome + ": rompimento dos CPs de " + n + " dias", corpo: concLocal(obra, c) + " (concretada " + fmt(c.data) + ")\nLance o resultado do laudo no app" + (c.fck ? " (fck " + c.fck + " MPa)." : "."), tag: tag + "l" + n });
+      });
+    }
+  }
+  return msgs;
+}
+
+// compara com o último estado avisado: concretagem nova, remarcada, cancelada, laudo abaixo do fck
+async function mudancasConcretagem(obra, hoje){
+  const ref = db.collection("notificacoesEstado").doc(obra.id);
+  const est = ((await ref.get()).data() || {}).conc || {};
+  const novo = {}, msgs = [];
+  (obra.concretagens||[]).forEach(c=>{
+    if(!c || !c.id || !c.data) return;
+    const quando = c.data + " " + (c.hora||""), baixo = abaixoFck(c);
+    novo[c.id] = { q: quando, s: c.status, b: baixo };
+    const a = est[c.id], tag = obra.id + "-conc-" + c.id + "-";
+    const futura = diaUTC(c.data) >= hoje;
+    if(c.status==="programada" && futura && (!a || a.s==="cancelada"))
+      msgs.push({ titulo: obra.nome + ": concretagem " + (a ? "reprogramada" : "programada"), corpo: concResumo(obra, c) + "\n" + concQuando(c), tag: tag + "nova" });
+    else if(c.status==="programada" && a && a.q !== quando && futura)
+      msgs.push({ titulo: obra.nome + ": concretagem remarcada", corpo: concLocal(obra, c) + "\n" + (a.q.trim() ? concQuando({ data: a.q.slice(0,10), hora: a.q.slice(11).trim() }) + " → " : "") + concQuando(c), tag: tag + "rem" });
+    else if(c.status==="cancelada" && a && a.s!=="cancelada")
+      msgs.push({ titulo: obra.nome + ": concretagem cancelada", corpo: concLocal(obra, c) + " (" + concQuando(c) + ")", tag: tag + "canc" });
+    if(baixo && !(a && a.b))
+      msgs.push({ titulo: "⚠️ " + obra.nome + ": resistência abaixo do fck", corpo: concLocal(obra, c) + " (concretada " + fmt(c.data) + "): 28 dias = " + c.laudos[28] + " MPa, fck " + c.fck + " MPa.\nAcione o engenheiro responsável e o laboratório.", tag: tag + "fck" });
+  });
+  if(JSON.stringify(novo) !== JSON.stringify(est)) await ref.set({ conc: novo, concEm: Date.now() }, { merge: true });
+  return msgs;
+}
+
 async function enviar(msgs){
   const snap = await db.collection("notificacoes").get();
   const regs = snap.docs.map(d=>({ ref: d.ref, token: d.data().token })).filter(r=>r.token);
@@ -153,6 +265,10 @@ functions.http("avisosDiarios", async (req, res)=>{
     const msgs = [];
     for(const d of obras.docs){
       const obra = Object.assign({ id: d.id }, d.data());
+      if(Array.isArray(obra.concretagens) && obra.concretagens.length){
+        try{ msgs.push(...await mudancasConcretagem(obra, hoje)); msgs.push(...await avisosConcretagem(obra, hoje)); }
+        catch(e){ console.error("concretagens", obra.id, e); }
+      }
       if(!obra.cronograma) continue;
       const rv = await avisoDeRevisao(obra);
       if(rv) msgs.push(rv);
@@ -164,5 +280,31 @@ functions.http("avisosDiarios", async (req, res)=>{
   }catch(e){
     console.error(e);
     res.status(500).send(String(e && e.message || e));
+  }
+});
+
+// Chamada pelo app logo depois de salvar uma concretagem: confere a obra e avisa na hora.
+// Aceita só usuários entrados no app (token do Firebase Auth); o conteúdo do aviso vem
+// sempre do que está salvo na nuvem, nunca do pedido.
+functions.http("avisoImediato", async (req, res)=>{
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  if(req.method === "OPTIONS"){ res.status(204).send(""); return; }
+  try{
+    const m = String(req.get("Authorization")||"").match(/^Bearer (.+)$/);
+    if(!m){ res.status(401).send("sem token"); return; }
+    await admin.auth().verifyIdToken(m[1]);
+    const obraId = req.body && typeof req.body.obraId === "string" ? req.body.obraId : "";
+    if(!/^[\w-]{1,80}$/.test(obraId)){ res.status(400).send("obra inválida"); return; }
+    const d = await db.collection("obras").doc(obraId).get();
+    if(!d.exists){ res.status(404).send("obra não encontrada"); return; }
+    const obra = Object.assign({ id: d.id }, d.data());
+    const msgs = await mudancasConcretagem(obra, hojeSP());
+    const r = msgs.length ? await enviar(msgs) : { aparelhos: 0, enviadas: 0, removidos: 0 };
+    res.json({ avisos: msgs.map(x=>x.titulo), ...r });
+  }catch(e){
+    console.error(e);
+    res.status(e && e.code && String(e.code).startsWith("auth/") ? 401 : 500).send(String(e && e.message || e));
   }
 });
