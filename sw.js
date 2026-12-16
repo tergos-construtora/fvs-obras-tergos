@@ -1,11 +1,11 @@
-const CACHE_NAME = "fvs-obras-tergos-v44";
+const CACHE_NAME = "fvs-obras-tergos-v45";
 
 // Notificações (enviadas pela rotina diária na nuvem via Firebase Cloud Messaging).
 self.addEventListener("push", (event) => {
   let p = {};
   try { p = event.data ? event.data.json() : {}; } catch (e) { p = { data: { corpo: event.data ? event.data.text() : "" } }; }
   const d = p.data || {}, n = p.notification || {};
-  const titulo = d.titulo || n.title || "FVS Obras - TERGOS";
+  const titulo = d.titulo || n.title || "Obras Tergos";
   event.waitUntil(self.registration.showNotification(titulo, {
     body: d.corpo || n.body || "",
     icon: "./assets/icons/icon-192.png",
