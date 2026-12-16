@@ -47,6 +47,13 @@
   .hero-tergos{border-radius:14px;padding:22px 18px;margin-bottom:14px;color:#fff;background:linear-gradient(90deg,rgba(56,56,74,.88),rgba(56,56,74,.35)),#38384a url("https://tergosconstrutora.com.br/wp-content/uploads/2025/12/bg12.jpg") center/cover no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.12);}
   .hero-tergos .hero-tit{font-weight:800;font-size:17px;letter-spacing:.4px;}
   .hero-tergos .hero-sub{font-size:13px;opacity:.92;margin-top:4px;}
+  .list-item.ferramenta .icon{color:#e5736e;font-size:24px;}
+  .list-item.ferramenta .title{font-size:16px;}
+  .list-item.em-breve{opacity:.75;}
+  .selo-breve{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;background:#e5736e;color:#fff;border-radius:8px;padding:2px 7px;margin-left:4px;vertical-align:middle;}
+  .titulo-ferramenta{margin:2px 2px 12px;}
+  .titulo-ferramenta .tf-tit{font-size:18px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;}
+  .titulo-ferramenta .tf-sub{font-size:12px;color:var(--muted);margin-top:2px;}
   .obra-logo-wrap{flex:1;display:flex;justify-content:center;align-items:center;min-width:0;cursor:pointer;}
   .obra-logo-wrap .obra-logo-img{height:44px;max-width:75%;object-fit:contain;border-radius:6px;}
   .obra-logo-wrap .obra-logo-placeholder{display:flex;align-items:center;gap:8px;max-width:100%;color:var(--text);font-weight:600;font-size:16px;}
@@ -728,7 +735,7 @@ function migrarCodigosFvsTrocados(){
 var db = loadDB();
 migrarCodigosFvsTrocados();
 sincronizarItensCatalogoFvs();
-var route = { view: "obras" };
+var route = { view: "plataforma" };
 var pavimentosReordenando = false;
 
 function go(newRoute){ route = newRoute; render(); window.scrollTo(0,0); }
@@ -1574,7 +1581,8 @@ function painelReinspecoes(obra){
 function render(){
   const app = document.getElementById("app");
   app.innerHTML = "";
-  if(route.view==="obras") renderObras(app);
+  if(route.view==="plataforma") renderPlataforma(app);
+  else if(route.view==="obras") renderObras(app);
   else if(route.view==="obra") renderObra(app);
   else if(route.view==="pavimento") renderPavimento(app);
   else if(route.view==="pavimentoEstrutura") renderPavimentoEstrutura(app);
@@ -1656,6 +1664,50 @@ function botaoExcluir(onConfirmar, mensagem){
 }
 
 // ---------- TELA: LISTA DE OBRAS ----------
+// ---------- MENU DA PLATAFORMA (tela inicial) ----------
+// Plataforma de Obras Tergos: FVS (obras, fichas, cronograma, concretagens), Procedimentos e
+// Treinamentos. As duas últimas ainda estão em construção (partes 2 e 3).
+function renderPlataforma(app){
+  const btnSync = document.createElement("button");
+  btnSync.className="back"; btnSync.id="btn-sync-status"; btnSync.innerHTML=icon('cloud');
+  btnSync.title = window.statusSincronizacao ? window.statusSincronizacao() : "Sincronização";
+  btnSync.style.opacity = "0.55";
+  btnSync.onclick=(e)=>{ e.stopPropagation(); alert(btnSync.title); };
+  const btnSair = document.createElement("button");
+  btnSair.className="back"; btnSair.innerHTML=icon('logout'); btnSair.title="Sair da conta";
+  btnSair.onclick=(e)=>{ e.stopPropagation(); if(confirm("Sair da conta? Você vai parar de ver as atualizações da equipe até entrar de novo.") && window.fvsLogout) window.fvsLogout(); };
+  const acoes = document.createElement("div");
+  acoes.style.cssText = "display:flex;flex:1;justify-content:flex-end;";
+  acoes.appendChild(btnSync);
+  if(window.fvsLogado && window.fvsLogado()) acoes.appendChild(btnSair);
+  const espacador = document.createElement("div"); espacador.style.flex = "1";
+  const h = document.createElement("header");
+  h.className = "top logo-header";
+  const logo = document.createElement("img");
+  logo.className = "logo-img"; logo.src = "assets/logo-tergos-horizontal.webp"; logo.alt = "Tergos Construtora Incorporadora";
+  h.appendChild(espacador); h.appendChild(logo); h.appendChild(acoes);
+  app.appendChild(h);
+
+  const main = document.createElement("main");
+  main.innerHTML = `<div class="hero-tergos"><div class="hero-tit">PLATAFORMA DE OBRAS TERGOS</div><div class="hero-sub">Construindo lares, criando vínculos.</div></div>`;
+  const nObras = db.obras.length;
+  const ferramentas = [
+    { icone:'clipboard', titulo:'FVS', sub:`Fichas de verificação, cronograma e concretagens · ${nObras} obra${nObras===1?"":"s"}`, rota:{view:"obras"} },
+    { icone:'document', titulo:'Procedimentos', sub:'Procedimentos de execução para mestres e encarregados', emBreve:true },
+    { icone:'worker', titulo:'Treinamentos', sub:'Apresentações rápidas para a equipe, por etapa da obra', emBreve:true }
+  ];
+  ferramentas.forEach(f=>{
+    const item = document.createElement("div");
+    item.className = "list-item ferramenta" + (f.emBreve ? " em-breve" : "");
+    item.innerHTML = `<div class="icon">${icon(f.icone)}</div>
+      <div class="info"><div class="title">${f.titulo}${f.emBreve ? ` <span class="selo-breve">em breve</span>` : ""}</div><div class="sub">${f.sub}</div></div>
+      <div class="chevron">${icon('chevron')}</div>`;
+    item.onclick = ()=>{ if(f.rota) go(f.rota); else alert(f.titulo + " está em construção e chega nas próximas atualizações da plataforma."); };
+    main.appendChild(item);
+  });
+  app.appendChild(main);
+}
+
 function renderObras(app){
   const btnBackup = document.createElement("button");
   btnBackup.className="back"; btnBackup.innerHTML=icon('floppy'); btnBackup.title="Exportar backup dos dados";
@@ -1686,6 +1738,10 @@ function renderObras(app){
 
   const espacador = document.createElement("div");
   espacador.style.flex = "1";
+  const btnMenu = document.createElement("button");
+  btnMenu.className = "back"; btnMenu.innerHTML = icon('back'); btnMenu.title = "Voltar ao menu da plataforma";
+  btnMenu.onclick = ()=>go({view:"plataforma"});
+  espacador.appendChild(btnMenu);
 
   const h = document.createElement("header");
   h.className="top logo-header";
@@ -1727,11 +1783,10 @@ function renderObras(app){
       main.appendChild(item);
     });
   }
-  // faixa com a identidade da Tergos no topo da tela inicial (mesma imagem do site e do login)
-  const hero = document.createElement("div");
-  hero.className = "hero-tergos";
-  hero.innerHTML = `<div class="hero-tit">PLATAFORMA DE OBRAS TERGOS</div><div class="hero-sub">Construindo lares, criando vínculos.</div>`;
-  main.insertBefore(hero, main.firstChild);
+  const tituloFvs = document.createElement("div");
+  tituloFvs.className = "titulo-ferramenta";
+  tituloFvs.innerHTML = `<div class="tf-tit">${icon('clipboard')} FVS</div><div class="tf-sub">Fichas de Verificação de Serviço · cronograma · concretagens</div>`;
+  main.insertBefore(tituloFvs, main.firstChild);
   app.appendChild(main);
 
   const fab = document.createElement("button");
