@@ -912,6 +912,7 @@ import {
   // ---------- liga tudo ----------
   onAuthStateChanged(auth, (usuario)=>{
     usuarioAtual = usuario;
+    window.fvsUsuarioEmail = usuario && usuario.email ? usuario.email.toLowerCase() : "";
     if(usuario){
       esconderLogin();
       iniciarEscuta();
