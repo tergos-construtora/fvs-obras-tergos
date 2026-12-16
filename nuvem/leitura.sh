@@ -18,10 +18,11 @@ serv, arq = sys.argv[1], sys.argv[2]
 dados = json.load(open(arq))['source']['files'][0]
 src = dados['content']
 emails = os.environ['LEITORES'].split()
-if 'function leitor()' in src:
-    print('regras ja tinham as contas de consulta'); open(arq + '.novo', 'w').write(''); sys.exit()
+original = src
 func = "function leitor() {\n      return request.auth != null && request.auth.token.email in [" + ", ".join("'%s'" % e for e in emails) + "];\n    }\n    "
-if 'function equipe()' in src:
+if 'function leitor()' in src:
+    pass
+elif 'function equipe()' in src:
     i = src.index('function equipe()')
     src = src[:i] + func + src[i:]
 else:
@@ -32,7 +33,7 @@ else:
 saida = []
 for linha in src.split('\n'):
     m = re.match(r'^(\s*)allow\s+([a-z ,]+):\s*if\s+(.+?);\s*$', linha)
-    if not m or 'equipe()' not in m.group(3):
+    if not m or 'equipe()' not in m.group(3) or 'leitor()' in m.group(3):
         saida.append(linha); continue
     ind, ops, cond = m.group(1), [o.strip() for o in m.group(2).split(',')], m.group(3)
     leitura = [o for o in ops if o in ('read', 'get', 'list')]
@@ -42,6 +43,11 @@ for linha in src.split('\n'):
 novo = '\n'.join(saida)
 # o registro do aparelho para notificacoes continua liberado para todos da equipe
 novo = re.sub(r'(match /notificacoes/\{id\} \{\s*allow create, update: if )\(equipe\(\)\) && !leitor\(\);', r'\1equipe();', novo)
+# no Storage a equipe e uma lista fechada de e-mails: as contas de consulta precisam poder LER (fotos, PDFs)
+if serv.startswith('firebase.storage'):
+    novo = re.sub(r'allow read: if equipe\(\);', 'allow read: if equipe() || leitor();', novo)
+if novo == original:
+    print('regras de', serv, 'ja estavam certas'); open(arq + '.novo', 'w').write(''); sys.exit()
 print(novo)
 json.dump({'source': {'files': [{'name': dados.get('name', 'regras'), 'content': novo}]}}, open(arq + '.novo', 'w'))
 PY
