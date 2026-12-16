@@ -1596,6 +1596,8 @@ function header(title, onBack, actionBtn){
   return h;
 }
 
+const USUARIOS_EXCLUIR_OBRA = ["obra4@tergosconstrutora.com.br"];
+function podeExcluirObra(){ return USUARIOS_EXCLUIR_OBRA.includes(String(window.fvsUsuarioEmail||"").toLowerCase()); }
 function headerObra(obra){
   const h = document.createElement("header");
   h.className = "top logo-header";
@@ -1619,7 +1621,17 @@ function headerObra(obra){
     : `<span class="obra-logo-placeholder"><span class="nome">${escapeHtml(obra.nome)}</span><span class="edit-badge">${icon('camera')}</span></span>`;
   h.appendChild(wrap);
 
+  // Excluir obra: só o usuário autorizado vê a lixeira (pedido de 16/12/2026). Para os
+  // outros fica um espaço invisível, para a logo continuar centralizada.
+  if(!podeExcluirObra()){
+    const vazio = document.createElement("button");
+    vazio.className = "back"; vazio.innerHTML = icon('trash'); vazio.tabIndex = -1;
+    vazio.style.cssText = "visibility:hidden;pointer-events:none;";
+    h.appendChild(vazio);
+    return h;
+  }
   h.appendChild(botaoExcluir(()=>{
+    if(!podeExcluirObra()) return;
     const pavimentosInfo = obra.pavimentos.map(p=>({ id: p.id, ambienteIds: todosAmbientesDoPavimento(p).map(a=>a.id) }));
     db.obras = db.obras.filter(o=>o.id!==obra.id);
     saveDB(db);
