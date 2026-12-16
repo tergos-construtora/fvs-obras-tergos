@@ -7,7 +7,7 @@ const ARQUIVOS_APP = [
   "./scripts/subchecks-fvs.js",
   "./scripts/nomes-comodo.js",
   "./scripts/firebase-config.js",
-  "./scripts/firebase-sync.js",
+  "./scripts/firebase-sync.js", "./scripts/cronograma.js",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/icons/icon-192-maskable.png",
