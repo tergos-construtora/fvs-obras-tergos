@@ -30,7 +30,18 @@ async function registrarAparelho(pedirPermissao){
   if(perm !== "granted" && pedirPermissao) perm = await Notification.requestPermission();
   if(perm !== "granted") throw new Error(perm === "denied" ? "as notificações foram bloqueadas nas configurações do aparelho/navegador" : "permissão não concedida");
   const reg = await navigator.serviceWorker.ready;
-  const token = await getToken(getMessaging(app), { vapidKey: VAPID_PUBLICA, serviceWorkerRegistration: reg });
+  let token;
+  try{
+    token = await getToken(getMessaging(app), { vapidKey: VAPID_PUBLICA, serviceWorkerRegistration: reg });
+  }catch(e){
+    // "Registration failed - push service error": costuma ser uma inscrição antiga presa no
+    // Chrome do Android. Apaga a inscrição e tenta mais uma vez antes de desistir.
+    if(!/push service|registration failed|abort/i.test(String(e && e.message || e))) throw e;
+    try{ const sub = await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); }catch(e2){}
+    await new Promise(r=>setTimeout(r, 1500));
+    try{ token = await getToken(getMessaging(app), { vapidKey: VAPID_PUBLICA, serviceWorkerRegistration: reg }); }
+    catch(e3){ const err = new Error("o Chrome deste aparelho não conseguiu falar com o serviço de notificações do Google"); err.android = true; throw err; }
+  }
   if(!token) throw new Error("não consegui registrar este aparelho");
   await setDoc(doc(getFirestore(app), "notificacoes", idDoToken(token)), {
     token, email: usuario.email || "", aparelho: navigator.userAgent.slice(0, 180), atualizadoEm: Date.now()
@@ -67,7 +78,7 @@ window.botaoNotificacoes = function(){
       box.innerHTML = `<span style="color:var(--chart-good);font-weight:600;">🔔 Notificações ativas neste aparelho</span>`;
     }catch(e){
       b.disabled = false; b.textContent = "🔔 Ativar notificações neste aparelho";
-      alert("Não consegui ativar as notificações: " + (e && e.message || e));
+      alert("Não consegui ativar as notificações: " + (e && e.message || e) + (e && e.android ? ".\n\nNo celular, confira:\n1. Configurações > Apps > Chrome > Notificações: permitidas.\n2. Configurações > Apps > Chrome e Google Play Services > Bateria: sem restrições (e Início automático ligado, em Xiaomi).\n3. Dados móveis/Wi-Fi em segundo plano liberados para o Chrome.\n4. Play Store: atualizar Chrome e Google Play Services.\nDepois feche o Chrome por completo e tente de novo." : ""));
     }
   };
   box.appendChild(b);
