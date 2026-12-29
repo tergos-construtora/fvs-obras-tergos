@@ -344,7 +344,7 @@ function concDesenharDetalhe(obra, c, main){
   const br = main.querySelector("#cd-reabrir"); if(br) br.onclick = ()=>{ c.status = "programada"; c.atualizadoEm = Date.now(); concSalvar(obra, true); redesenhar(); };
   const bz = main.querySelector("#cd-realizada"); if(bz) bz.onclick = ()=>{ if(!confirm("Marcar como concretada em " + cronoFmt(c.data, true) + "? A partir daí o app lembra do recolhimento dos CPs e dos laudos de 5, 12 e 28 dias.")) return; c.status = "realizada"; c.atualizadoEm = Date.now(); concSalvar(obra, false); redesenhar(); };
   main.querySelector("#cd-cam-add").onclick = ()=>concCaminhao(obra, c, redesenhar);
-  main.querySelector("#cd-excluir").onclick = ()=>{ if(!confirm("Excluir esta concretagem e todos os registros dela?")) return; obra.concretagens = obra.concretagens.filter(x=>x!==c); concSalvar(obra, false); go({ view:"concretagem", obraId: obra.id }); };
+  main.querySelector("#cd-excluir").onclick = ()=>{ if(!confirm("Excluir esta concretagem e todos os registros dela?")) return; obra.concretagens = obra.concretagens.filter(x=>x!==c); obra.concExcluidas = Array.from(new Set([].concat(obra.concExcluidas || [], [c.id]))); concSalvar(obra, false); go({ view:"concretagem", obraId: obra.id }); };
 }
 
 function concCaminhao(obra, c, depois){
