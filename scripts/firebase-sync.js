@@ -577,7 +577,10 @@ import {
     if(!usuarioAtual || somenteLeitura()) return;
     clearTimeout(timerSync);
     timerSync = setTimeout(async ()=>{
-      if(!prontoParaEnviar() || enviando){ envioPendente = true; return; }
+      if(enviando){ envioPendente = true; return; }
+      // ainda esperando os dados da nuvem: tenta de novo daqui a pouco (antes, o envio
+      // pedido nesse intervalo ficava esquecido até a próxima alteração)
+      if(!prontoParaEnviar()){ envioPendente = true; setTimeout(agendarSincronizacao, 2000); return; }
       enviando = true; envioPendente = false;
       try{ await enviarObras(window.db.obras || []); }
       finally{
@@ -717,11 +720,27 @@ import {
   }
 
   // Escuta em tempo real: qualquer alteração feita por outro aparelho chega aqui.
+  // Concretagens: mescladas por id entre aparelhos, nunca substituídas pela lista de um
+  // aparelho só. Em 16/12/2026 um celular que não tinha recebido as concretagens mandou
+  // uma lista vazia e apagou as 4 da nuvem. Agora uma concretagem só sai da lista se o id
+  // dela estiver em obra.concExcluidas (excluída de propósito em algum aparelho).
+  function mesclarConcretagens(local, remota){
+    const exc = Array.from(new Set([].concat(local.concExcluidas || [], remota.concExcluidas || [])));
+    const mapa = new Map();
+    [].concat(remota.concretagens || [], local.concretagens || []).forEach(c=>{
+      if(!c || !c.id || exc.includes(c.id)) return;
+      const a = mapa.get(c.id);
+      if(!a || (c.atualizadoEm || 0) > (a.atualizadoEm || 0)) mapa.set(c.id, c);
+    });
+    const lista = Array.from(mapa.values()).sort((x, y)=>String(x.data || "").localeCompare(String(y.data || "")));
+    return { lista, exc };
+  }
+
   function iniciarEscuta(){
     if(desinscreverObras) return;
 
     desinscreverObras = onSnapshot(collection(firestoreDb, "obras"), (snapshot)=>{
-      let mudouLocal = false;
+      let mudouLocal = false, reenviarConc = false;
       snapshot.docChanges().forEach((mudanca)=>{
         const remota = mudanca.doc.data();
         if(mudanca.type === "removed"){
@@ -750,7 +769,7 @@ import {
           // ausente lá (ex.: um aparelho que nunca teve a foto e salvou outra coisa)
           // não pode apagar o valor que já existia aqui — isso já causou a foto de
           // capa e a logo da obra sumirem sem ninguém ter mexido nelas.
-          ["nome","endereco","foto","fotoCapa","fotoCapaPos","fornecedores","ifcStoreyMap","ifcVersao","cronograma","concretagens"].forEach(campo=>{
+          ["nome","endereco","foto","fotoCapa","fotoCapaPos","fornecedores","ifcStoreyMap","ifcVersao","cronograma"].forEach(campo=>{
             if(remota[campo] !== undefined) local[campo] = remota[campo];
           });
           local.atualizadoEm = remota.atualizadoEm;
@@ -764,8 +783,18 @@ import {
           });
           mudouLocal = true;
         }
+        // concretagens: sempre mescladas por id, seja qual for a cópia mais nova
+        if(local){
+          const m = mesclarConcretagens(local, remota);
+          const mesclado = JSON.stringify([m.lista, m.exc]);
+          if(JSON.stringify([local.concretagens || [], local.concExcluidas || []]) !== mesclado){
+            local.concretagens = m.lista; local.concExcluidas = m.exc; mudouLocal = true;
+          }
+          if(JSON.stringify([remota.concretagens || [], remota.concExcluidas || []]) !== mesclado) reenviarConc = true;
+        }
       });
 
+      if(reenviarConc) agendarSincronizacao();
       if(mudouLocal){ salvarLocal(); if(typeof window.render === "function") window.render(); }
       estadoSync = "sincronizado";
       primeiroSnapObras = true;
