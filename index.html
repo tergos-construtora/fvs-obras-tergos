@@ -1589,7 +1589,7 @@ function render(){
   else if(route.view==="unidade") renderUnidade(app);
   else if(route.view==="ambiente") renderAmbiente(app);
   else if(route.view==="fornecedores") renderFornecedores(app);
-  else if(route.view==="fornecedor") renderFornecedorDetalhe(app); else if(route.view==="cronograma" && typeof renderCronograma==="function") renderCronograma(app); else if(route.view==="concretagem" && typeof renderConcretagem==="function") renderConcretagem(app);
+  else if(route.view==="fornecedor") renderFornecedorDetalhe(app); else if(route.view==="cronograma" && typeof renderCronograma==="function") renderCronograma(app); else if(route.view==="concretagem" && typeof renderConcretagem==="function") renderConcretagem(app); else if(route.view==="procedimentos" && typeof renderProcedimentos==="function") renderProcedimentos(app); else if(route.view==="procedimento" && typeof renderProcedimento==="function") renderProcedimento(app);
   hidratarImagens(app);
 }
 
@@ -1666,7 +1666,7 @@ function botaoExcluir(onConfirmar, mensagem){
 // ---------- TELA: LISTA DE OBRAS ----------
 // ---------- MENU DA PLATAFORMA (tela inicial) ----------
 // Plataforma de Obras Tergos: FVS (obras, fichas, cronograma, concretagens), Procedimentos e
-// Treinamentos. As duas últimas ainda estão em construção (partes 2 e 3).
+// Treinamentos. Procedimentos em scripts/procedimentos.js; Treinamentos ainda em construção (parte 3).
 function renderPlataforma(app){
   const btnSync = document.createElement("button");
   btnSync.className="back"; btnSync.id="btn-sync-status"; btnSync.innerHTML=icon('cloud');
@@ -1693,7 +1693,7 @@ function renderPlataforma(app){
   const nObras = db.obras.length;
   const ferramentas = [
     { icone:'clipboard', titulo:'FVS', sub:`Fichas de verificação, cronograma e concretagens · ${nObras} obra${nObras===1?"":"s"}`, rota:{view:"obras"} },
-    { icone:'document', titulo:'Procedimentos', sub:'Procedimentos de execução para mestres e encarregados', emBreve:true },
+    { icone:'document', titulo:'Procedimentos', sub:'Procedimentos de execução para mestres e encarregados', rota:{view:"procedimentos"} },
     { icone:'worker', titulo:'Treinamentos', sub:'Apresentações rápidas para a equipe, por etapa da obra', emBreve:true }
   ];
   ferramentas.forEach(f=>{
@@ -4343,7 +4343,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-<script src="scripts/cronograma.js"></script><script src="scripts/concretagens.js"></script><script src="scripts/firebase-config.js"></script>
+<script src="scripts/cronograma.js"></script><script src="scripts/concretagens.js"></script><script src="scripts/procedimentos.js"></script><script src="scripts/firebase-config.js"></script>
 <script type="module" src="scripts/firebase-sync.js"></script><script type="module" src="scripts/notificacoes.js"></script>
 </body>
 </html>
